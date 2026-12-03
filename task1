@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mina's Festival Mystery</title>
+<style>
+  :root{
+    --bg:#f4f1ff; --card:#ffffff; --ink:#26224a; --sub:#6b668f;
+    --main:#5b4bdb; --main-dark:#4337b0; --ok:#1f9d63; --okbg:#e3f7ec;
+    --bad:#d6455d; --badbg:#fde8ec; --line:#e2defa; --hint:#fff3cd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  body.nokr .kr{display:none}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  h1{font-size:1.25rem;margin:0}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .timer{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.9rem;color:var(--sub)}
+  .krbtn{background:var(--card);border:2px solid var(--main);color:var(--main);border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:700;cursor:pointer;font-family:inherit}
+  .krbtn.off{border-color:#b9b4dc;color:var(--sub)}
+  .steps{display:flex;gap:6px;margin:12px 0}
+  .step{flex:1;text-align:center;font-size:.75rem;padding:6px 2px;border-radius:8px;background:#e9e5fb;color:var(--sub)}
+  .step.active{background:var(--main);color:#fff;font-weight:600}
+  .step.done{background:var(--ok);color:#fff}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(70,50,160,.08)}
+  .goal{color:var(--sub);font-size:.9rem;margin:0 0 12px}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--main);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600}
+  .btn:hover{background:var(--main-dark)}
+  .btn:disabled{background:#bdb8e6;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--main);border:2px solid var(--main)}
+  .btn.hintbtn{background:#fff;color:#8a6d00;border:2px solid #f0b429;padding:8px 14px}
+  .btn.hintbtn:disabled{background:#f6f2e3;color:#b8a766;border-color:#e6d9a8}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  /* flip cards */
+  .flip{perspective:900px;height:230px;cursor:pointer;margin-bottom:8px}
+  .flip-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .front{background:linear-gradient(135deg,#6a5af0,#8f7bff);color:#fff}
+  .front .big{font-size:1.9rem;font-weight:700}
+  .front .hint{font-size:.85rem;opacity:.9;margin-top:8px}
+  .back{background:#fff;border:2px solid var(--main);transform:rotateY(180deg)}
+  .back .def{font-weight:700;color:var(--main);font-size:1.05rem}
+  .back .ko{color:var(--main);font-size:.95rem;margin-top:2px}
+  .back .ex{margin-top:8px;font-size:1rem}
+  .back .ex b{color:var(--main)}
+  .back .exko{margin-top:4px;color:var(--sub);font-size:.85rem}
+  .dots{display:flex;gap:6px;justify-content:center;margin-top:6px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#d9d4f5}
+  .dot.on{background:var(--main)}
+  .dot.seen{background:#9d92ee}
+  /* story */
+  .intro{background:#fff8e6;border-left:5px solid #f0b429;padding:14px 16px;border-radius:10px;font-size:1.02rem}
+  .intro p{margin:0 0 8px}
+  .intro p:last-child{margin:0}
+  .story{background:#fff8e6;border-left:5px solid #f0b429;padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:.98rem}
+  .notes{font-size:.82rem;color:var(--sub);margin:0 0 10px}
+  /* questions */
+  .qnum{color:var(--sub);font-size:.85rem}
+  .sentence{font-size:1.15rem;margin:8px 0 4px}
+  .blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--main);text-align:center;color:var(--main);font-weight:700}
+  .ko-note{color:var(--sub);font-size:.88rem;margin-bottom:10px}
+  .opts{display:grid;gap:8px;margin-top:10px}
+  .opt{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;text-align:left;font-size:1rem}
+  .opt:hover:not(:disabled){border-color:var(--main)}
+  .opt.right{background:var(--okbg);border-color:var(--ok)}
+  .opt.wrong{background:var(--badbg);border-color:var(--bad)}
+  .hintbox{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--hint);color:#6b5400;font-size:.93rem}
+  .fb{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.95rem}
+  .fb.ok{background:var(--okbg);color:#146c43}
+  .fb.no{background:var(--badbg);color:#8a2236}
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:2px solid var(--line);border-radius:10px;resize:vertical}
+  textarea:focus{outline:none;border-color:var(--main)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{border:2px solid var(--main);background:#fff;color:var(--main);border-radius:999px;padding:6px 14px;font-weight:600}
+  .chip.sel{background:var(--main);color:#fff}
+  .chip.used{border-color:var(--ok);}
+  .starter{color:var(--sub);font-size:.9rem;margin:4px 0}
+  .score{font-size:2.4rem;font-weight:800;color:var(--main);text-align:center}
+  .review li{margin:6px 0}
+  .tag{display:inline-block;background:#ece8ff;color:var(--main);border-radius:6px;padding:1px 8px;font-weight:600}
+  .hidden{display:none}
+  @media (max-width:480px){.front .big{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🕵️ Mina's Festival Mystery</h1>
+    <div class="tools">
+      <button class="krbtn" id="krtoggle" type="button">한국어 도움: ON</button>
+      <div class="timer">⏱ <span id="clock">0:00</span> / about 10:00</div>
+    </div>
+  </header>
+  <div class="steps" id="steps"></div>
+  <div class="card" id="stage"></div>
+</div>
+
+<script>
+/* ---------- DATA ---------- */
+const EXPR = [
+  {en:"in charge of", def:"responsible for something", ko:"~을 맡고 있는, ~을 담당하는",
+   ex:"Mina is <b>in charge of</b> the English booth.", exko:"미나는 영어 부스를 맡고 있어요."},
+  {en:"take part in", def:"join an activity or event", ko:"~에 참여하다",
+   ex:"Everyone will <b>take part in</b> the quiz game.", exko:"모두가 퀴즈 게임에 참여할 거예요."},
+  {en:"figure out", def:"find an answer by thinking", ko:"~을 알아내다, 이해하다",
+   ex:"Can you <b>figure out</b> the secret code?", exko:"비밀 암호를 알아낼 수 있나요?"},
+  {en:"work on", def:"spend time making or improving something", ko:"~에 공들여 작업하다, ~을 다루다",
+   ex:"We <b>work on</b> the mystery story today.", exko:"우리는 오늘 미스터리 이야기를 작업해요."},
+  {en:"cut down on", def:"do or use less of something", ko:"~을 줄이다",
+   ex:"The team wants to <b>cut down on</b> long instructions.", exko:"팀은 긴 설명을 줄이고 싶어 해요."},
+  {en:"make a difference", def:"cause a good change", ko:"변화를 가져오다, 영향을 주다",
+   ex:"Short rules can <b>make a difference</b>.", exko:"짧은 규칙은 큰 차이를 만들 수 있어요."}
+];
+
+/* Story intro */
+const INTRO = [
+  "It is the day before the school festival. Mina walks into the English booth, and she stops. The table is empty!",
+  "The shiny trophy for the quiz game is gone. The festival starts tomorrow morning.",
+  "Mina needs a detective. Learn six useful expressions, follow the clues, and help her find the trophy!"
+];
+const INTRO_KO = "축제 전날, 영어 부스의 퀴즈 트로피가 사라졌어요! 여섯 가지 표현을 배우고 단서를 따라가 미나를 도와 주세요.";
+
+/* Stage 2: fill in the gap (choose 1 of 3) */
+const GAP = [
+  {s:"Who is ___ the English booth?", ko:"영어 부스를 맡고 있는 사람은 누구예요?", a:"in charge of", o:["in charge of","cut down on","figure out"],
+   hint:["Think about who is responsible for the booth.","부스를 책임지고 있는 사람이 누구인지 생각해 보세요."],
+   why:["'in charge of' means responsible for. A noun comes after it.","'in charge of' = 책임지고 맡고 있는. 뒤에는 명사(the English booth)가 와요."]},
+  {s:"Everyone wants to ___ the quiz game.", ko:"모두가 퀴즈 게임에 참여하고 싶어 해요.", a:"take part in", o:["work on","take part in","make a difference"],
+   hint:["The people want to join the game.","사람들이 게임에 '함께하고' 싶어 해요."],
+   why:["'take part in' means join an activity or event.","'take part in' = 행사·활동에 참여하다."]},
+  {s:"Can you ___ the secret code?", ko:"비밀 암호를 알아낼 수 있나요?", a:"figure out", o:["figure out","in charge of","take part in"],
+   hint:["You find the answer by thinking.","생각해서 답을 찾아내는 상황이에요."],
+   why:["'figure out' means find an answer by thinking.","'figure out' = 생각해서 답이나 방법을 알아내다."]},
+  {s:"We need to ___ our mystery story tonight.", ko:"우리는 오늘 밤 미스터리 이야기를 작업해야 해요.", a:"work on", o:["cut down on","work on","figure out"],
+   hint:["They will spend time making the story better.","이야기를 계속 다듬고 작업하는 상황이에요."],
+   why:["'work on' means spend time making or improving something.","'work on' = 어떤 일을 계속 작업하다."]},
+  {s:"Please ___ long instructions. Keep them short!", ko:"긴 설명을 줄여 주세요. 짧게 해 주세요!", a:"cut down on", o:["take part in","cut down on","in charge of"],
+   hint:["The instructions should become smaller or shorter.","설명의 양이 줄어들어야 해요."],
+   why:["'cut down on' means do or use less of something.","'cut down on' = 양을 줄이다."]},
+  {s:"Your good ideas can ___ at our booth.", ko:"여러분의 좋은 아이디어는 우리 부스에 변화를 줄 수 있어요.", a:"make a difference", o:["make a difference","work on","take part in"],
+   hint:["Good ideas cause a good change.","좋은 아이디어가 좋은 변화를 만들어 내요."],
+   why:["'make a difference' means cause a good change.","'make a difference' = 좋은 변화·영향을 만들다."]}
+];
+
+/* Stage 3: mystery clues (choose the correct sentence) */
+const CLUES = [
+  {story:"Clue 1 · The trophy is missing! First, Mina needs to know who looks after the booth. A student says the answer is on the booth sign.", key:"in charge of",
+   o:["Mina is in charge of the English booth.","Mina is in charge the English booth."],a:0,
+   hint:["Check the small word after 'charge'.","'charge' 뒤에 오는 작은 단어를 확인하세요."],
+   why:["'in charge' needs 'of' after it: in charge of + noun.","'in charge' 뒤에는 꼭 'of'가 필요해요: in charge of + 명사."]},
+  {story:"Clue 2 · A teacher says ten students were near the booth last night. They were playing the new mystery game.", key:"take part in",
+   o:["Ten students took part on the mystery game.","Ten students took part in the mystery game."],a:1,
+   hint:["Which small word goes after 'part'?","'part' 뒤에 어떤 작은 단어가 올까요?"],
+   why:["Use 'in' after 'take part': took part in.","'take part' 뒤에는 전치사 'in'을 써요. (took part in)"]},
+  {story:"Clue 3 · Under the table, you find a note with strange numbers: 3-1-4-2. It must be a secret code. Jun looks at it for a long time.", key:"figure out",
+   o:["Jun figured out the secret code.","Jun figured the secret code out of."],a:0,
+   hint:["Keep 'figured out' together. Do not add extra words.","'figured out'은 붙여 쓰고, 불필요한 단어를 더하지 마세요."],
+   why:["'figure out' + object. The past form is 'figured out'.","'figure out' + 목적어. 과거형은 'figured out'이에요."]},
+  {story:"Clue 4 · The note says: 'The game rules were too long.' Later, the team made them much shorter. Now the game is easy to start.", key:"cut down on",
+   o:["The team cut down on long instructions.","The team cut down at long instructions."],a:0,
+   hint:["Which small word goes with 'cut down'?","'cut down' 뒤에 어떤 작은 단어가 올까요?"],
+   why:["Use 'on' after 'cut down': cut down on + thing.","'cut down on' + 줄이고 싶은 것. 전치사는 'on'!"]},
+  {story:"Clue 5 · There is blue paint on the floor near the art room. Someone was busy with the big festival poster all afternoon.", key:"work on",
+   o:["Sora worked on the poster all afternoon.","Sora worked in the poster all afternoon."],a:0,
+   hint:["Which small word goes with 'work' here?","여기서 'work' 뒤에 어떤 작은 단어가 올까요?"],
+   why:["'work on' means spend time making something. Use 'on'.","'work on' = ~을 작업하다. 전치사는 'on'이에요."]},
+  {story:"Clue 6 · Mina reads the visitors' comments: 'We loved the simple game!' She smiles. The short rules were a great idea.", key:"make a difference",
+   o:["Short rules made difference.","Short rules made a difference."],a:1,
+   hint:["Does 'difference' need a small word before it?","'difference' 앞에 작은 단어가 필요할까요?"],
+   why:["You need 'a': make a difference.","'make a difference'에는 'a'가 꼭 필요해요."]}
+];
+
+const ENDING = "Mina finds the trophy in the art room! Sora moved it there to put it next to the new poster. Sora forgot to tell the team. Mina laughs: 'Next time, let's tell everyone!'";
+const ENDING_KO = "트로피는 미술실에 있었어요. 소라가 새 포스터 옆에 두려고 옮겼고, 팀에게 말하는 걸 깜빡했어요!";
+
+/* Stage 4: production */
+const STARTERS = {
+  "in charge of":"I am in charge of ...",
+  "take part in":"I want to take part in ...",
+  "figure out":"I can figure out ...",
+  "work on":"I am working on ...",
+  "cut down on":"I should cut down on ...",
+  "make a difference":"My idea can make a difference because ..."
+};
+const PATTERNS = {
+  "in charge of":/\bin charge of\b/i,
+  "take part in":/\btak(e|es|en|ing)\s+part\s+in\b|\btook\s+part\s+in\b/i,
+  "figure out":/\bfigur(e|es|ed|ing)\s+out\b/i,
+  "work on":/\bwork(s|ed|ing)?\s+on\b/i,
+  "cut down on":/\bcut(s|ting)?\s+down\s+on\b/i,
+  "make a difference":/\b(make|makes|made|making)\s+a\s+difference\b/i
+};
+
+/* ---------- STATE ---------- */
+const STAGES = ["1 Meet","2 Fill the Gap","3 Solve the Case","4 Your Turn"];
+let stage = 0, startTime = Date.now();
+const missed = new Set();
+let scoreGap = 0, scoreClue = 0, scoreWrite = 0, hintsUsed = 0;
+const $ = id => document.getElementById(id);
+const kr = txt => `<span class="kr">${txt}</span>`;
+
+setInterval(()=>{
+  const t = Math.floor((Date.now()-startTime)/1000);
+  $("clock").textContent = Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
+},1000);
+
+$("krtoggle").onclick = ()=>{
+  const off = document.body.classList.toggle("nokr");
+  $("krtoggle").textContent = "한국어 도움: " + (off ? "OFF" : "ON");
+  $("krtoggle").classList.toggle("off", off);
+};
+
+function renderSteps(){
+  $("steps").innerHTML = STAGES.map((s,i)=>
+    `<div class="step ${i===stage?'active':i<stage?'done':''}">${s}</div>`).join("");
+}
+function go(n){ stage=n; renderSteps(); [stage1,stage2,stage3,stage4,finish][n](); window.scrollTo(0,0); }
+
+/* ---------- STAGE 1: STORY + MEET ---------- */
+function stage1(){
+  let idx = -1; const seen = new Set();
+  const draw = ()=>{
+    if(idx===-1){
+      $("stage").innerHTML = `
+        <p class="goal"><b>Story:</b> Read the mystery. ${kr("(이야기를 읽어 보세요.)")}</p>
+        <div class="intro">${INTRO.map(p=>`<p>${p}</p>`).join("")}${kr(`<p style="color:var(--sub);font-size:.9rem">${INTRO_KO}</p>`)}</div>
+        <div class="row"><button class="btn" id="start">Start the case →</button></div>`;
+      $("start").onclick = ()=>{ idx=0; seen.add(0); draw(); };
+      return;
+    }
+    const e = EXPR[idx];
+    $("stage").innerHTML = `
+      <p class="goal"><b>Goal:</b> Meet the 6 expressions. Tap the card to flip it. ${kr("(카드를 눌러 뜻을 확인하세요. · 약 2분)")}</p>
+      <div class="flip" id="flip"><div class="flip-inner">
+        <div class="face front"><div class="big">${e.en}</div><div class="hint">👆 Tap to see the meaning</div></div>
+        <div class="face back">
+          <div class="def">= ${e.def}</div>
+          ${kr(`<div class="ko">${e.ko}</div>`)}
+          <div class="ex">${e.ex}</div>
+          ${kr(`<div class="exko">${e.exko}</div>`)}
+        </div>
+      </div></div>
+      <div class="dots">${EXPR.map((_,i)=>`<span class="dot ${i===idx?'on':seen.has(i)?'seen':''}"></span>`).join("")}</div>
+      <div class="row">
+        <button class="btn ghost" id="prev" ${idx===0?'disabled':''}>← Back</button>
+        <button class="btn" id="next">${idx===EXPR.length-1?'Start the game →':'Next →'}</button>
