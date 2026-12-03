@@ -12,7 +12,7 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
-  body.nokr .kr{display:none}
+  body.nokr .kr{display:none !important}
   .wrap{max-width:720px;margin:0 auto;padding:16px}
   header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   h1{font-size:1.25rem;margin:0}
@@ -24,7 +24,7 @@
   .step{flex:1;text-align:center;font-size:.75rem;padding:6px 2px;border-radius:8px;background:#e9e5fb;color:var(--sub)}
   .step.active{background:var(--main);color:#fff;font-weight:600}
   .step.done{background:var(--ok);color:#fff}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(70,50,160,.08)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(70,50,160,.08);min-height:120px}
   .goal{color:var(--sub);font-size:.9rem;margin:0 0 12px}
   button{font:inherit;cursor:pointer}
   .btn{background:var(--main);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:600}
@@ -34,11 +34,10 @@
   .btn.hintbtn{background:#fff;color:#8a6d00;border:2px solid #f0b429;padding:8px 14px}
   .btn.hintbtn:disabled{background:#f6f2e3;color:#b8a766;border-color:#e6d9a8}
   .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-  /* flip cards */
   .flip{perspective:900px;height:230px;cursor:pointer;margin-bottom:8px}
   .flip-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
   .flip.flipped .flip-inner{transform:rotateY(180deg)}
-  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+  .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
   .front{background:linear-gradient(135deg,#6a5af0,#8f7bff);color:#fff}
   .front .big{font-size:1.9rem;font-weight:700}
   .front .hint{font-size:.85rem;opacity:.9;margin-top:8px}
@@ -52,13 +51,10 @@
   .dot{width:10px;height:10px;border-radius:50%;background:#d9d4f5}
   .dot.on{background:var(--main)}
   .dot.seen{background:#9d92ee}
-  /* story */
   .intro{background:#fff8e6;border-left:5px solid #f0b429;padding:14px 16px;border-radius:10px;font-size:1.02rem}
   .intro p{margin:0 0 8px}
-  .intro p:last-child{margin:0}
+  .intro .kr-note{color:var(--sub);font-size:.9rem;margin-top:4px}
   .story{background:#fff8e6;border-left:5px solid #f0b429;padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:.98rem}
-  .notes{font-size:.82rem;color:var(--sub);margin:0 0 10px}
-  /* questions */
   .qnum{color:var(--sub);font-size:.85rem}
   .sentence{font-size:1.15rem;margin:8px 0 4px}
   .blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--main);text-align:center;color:var(--main);font-weight:700}
@@ -82,7 +78,8 @@
   .score{font-size:2.4rem;font-weight:800;color:var(--main);text-align:center}
   .review li{margin:6px 0}
   .tag{display:inline-block;background:#ece8ff;color:var(--main);border-radius:6px;padding:1px 8px;font-weight:600}
-  .hidden{display:none}
+  .hidden{display:none !important}
+  .errbox{background:#fde8ec;color:#8a2236;border:2px solid #d6455d;border-radius:10px;padding:12px;font-size:.9rem;white-space:pre-wrap}
   @media (max-width:480px){.front .big{font-size:1.5rem}}
 </style>
 </head>
@@ -100,8 +97,14 @@
 </div>
 
 <script>
+/* ---------- helpers (function declarations: always available) ---------- */
+function $(id){ return document.getElementById(id); }
+function kr(txt){ return '<span class="kr">' + txt + '</span>'; }
+function krDiv(txt, cls){ return '<div class="kr ' + (cls||'') + '">' + txt + '</div>'; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
 /* ---------- DATA ---------- */
-const EXPR = [
+var EXPR = [
   {en:"in charge of", def:"responsible for something", ko:"~을 맡고 있는, ~을 담당하는",
    ex:"Mina is <b>in charge of</b> the English booth.", exko:"미나는 영어 부스를 맡고 있어요."},
   {en:"take part in", def:"join an activity or event", ko:"~에 참여하다",
@@ -116,16 +119,14 @@ const EXPR = [
    ex:"Short rules can <b>make a difference</b>.", exko:"짧은 규칙은 큰 차이를 만들 수 있어요."}
 ];
 
-/* Story intro */
-const INTRO = [
+var INTRO = [
   "It is the day before the school festival. Mina walks into the English booth, and she stops. The table is empty!",
   "The shiny trophy for the quiz game is gone. The festival starts tomorrow morning.",
   "Mina needs a detective. Learn six useful expressions, follow the clues, and help her find the trophy!"
 ];
-const INTRO_KO = "축제 전날, 영어 부스의 퀴즈 트로피가 사라졌어요! 여섯 가지 표현을 배우고 단서를 따라가 미나를 도와 주세요.";
+var INTRO_KO = "축제 전날, 영어 부스의 퀴즈 트로피가 사라졌어요! 여섯 가지 표현을 배우고 단서를 따라가 미나를 도와 주세요.";
 
-/* Stage 2: fill in the gap (choose 1 of 3) */
-const GAP = [
+var GAP = [
   {s:"Who is ___ the English booth?", ko:"영어 부스를 맡고 있는 사람은 누구예요?", a:"in charge of", o:["in charge of","cut down on","figure out"],
    hint:["Think about who is responsible for the booth.","부스를 책임지고 있는 사람이 누구인지 생각해 보세요."],
    why:["'in charge of' means responsible for. A noun comes after it.","'in charge of' = 책임지고 맡고 있는. 뒤에는 명사(the English booth)가 와요."]},
@@ -146,8 +147,7 @@ const GAP = [
    why:["'make a difference' means cause a good change.","'make a difference' = 좋은 변화·영향을 만들다."]}
 ];
 
-/* Stage 3: mystery clues (choose the correct sentence) */
-const CLUES = [
+var CLUES = [
   {story:"Clue 1 · The trophy is missing! First, Mina needs to know who looks after the booth. A student says the answer is on the booth sign.", key:"in charge of",
    o:["Mina is in charge of the English booth.","Mina is in charge the English booth."],a:0,
    hint:["Check the small word after 'charge'.","'charge' 뒤에 오는 작은 단어를 확인하세요."],
@@ -174,11 +174,10 @@ const CLUES = [
    why:["You need 'a': make a difference.","'make a difference'에는 'a'가 꼭 필요해요."]}
 ];
 
-const ENDING = "Mina finds the trophy in the art room! Sora moved it there to put it next to the new poster. Sora forgot to tell the team. Mina laughs: 'Next time, let's tell everyone!'";
-const ENDING_KO = "트로피는 미술실에 있었어요. 소라가 새 포스터 옆에 두려고 옮겼고, 팀에게 말하는 걸 깜빡했어요!";
+var ENDING = "Mina finds the trophy in the art room! Sora moved it there to put it next to the new poster. Sora forgot to tell the team. Mina laughs: 'Next time, let's tell everyone!'";
+var ENDING_KO = "트로피는 미술실에 있었어요. 소라가 새 포스터 옆에 두려고 옮겼고, 팀에게 말하는 걸 깜빡했어요!";
 
-/* Stage 4: production */
-const STARTERS = {
+var STARTERS = {
   "in charge of":"I am in charge of ...",
   "take part in":"I want to take part in ...",
   "figure out":"I can figure out ...",
@@ -186,7 +185,7 @@ const STARTERS = {
   "cut down on":"I should cut down on ...",
   "make a difference":"My idea can make a difference because ..."
 };
-const PATTERNS = {
+var PATTERNS = {
   "in charge of":/\bin charge of\b/i,
   "take part in":/\btak(e|es|en|ing)\s+part\s+in\b|\btook\s+part\s+in\b/i,
   "figure out":/\bfigur(e|es|ed|ing)\s+out\b/i,
@@ -196,55 +195,260 @@ const PATTERNS = {
 };
 
 /* ---------- STATE ---------- */
-const STAGES = ["1 Meet","2 Fill the Gap","3 Solve the Case","4 Your Turn"];
-let stage = 0, startTime = Date.now();
-const missed = new Set();
-let scoreGap = 0, scoreClue = 0, scoreWrite = 0, hintsUsed = 0;
-const $ = id => document.getElementById(id);
-const kr = txt => `<span class="kr">${txt}</span>`;
+var STAGES = ["1 Meet","2 Fill the Gap","3 Solve the Case","4 Your Turn"];
+var stage = 0, startTime = Date.now();
+var missed = [];
+var scoreGap = 0, scoreClue = 0, scoreWrite = 0, hintsUsed = 0;
 
-setInterval(()=>{
-  const t = Math.floor((Date.now()-startTime)/1000);
-  $("clock").textContent = Math.floor(t/60)+":"+String(t%60).padStart(2,"0");
-},1000);
+function addMissed(k){ if(missed.indexOf(k)===-1) missed.push(k); }
 
-$("krtoggle").onclick = ()=>{
-  const off = document.body.classList.toggle("nokr");
-  $("krtoggle").textContent = "한국어 도움: " + (off ? "OFF" : "ON");
-  $("krtoggle").classList.toggle("off", off);
-};
+function showError(e){
+  var box = $("stage");
+  if(box) box.innerHTML = '<div class="errbox">Error: ' + (e && e.message ? e.message : e) + '</div>';
+  if(window.console) console.error(e);
+}
 
 function renderSteps(){
-  $("steps").innerHTML = STAGES.map((s,i)=>
-    `<div class="step ${i===stage?'active':i<stage?'done':''}">${s}</div>`).join("");
+  var html = "";
+  for(var i=0;i<STAGES.length;i++){
+    var cls = i===stage ? "active" : (i<stage ? "done" : "");
+    html += '<div class="step ' + cls + '">' + STAGES[i] + '</div>';
+  }
+  $("steps").innerHTML = html;
 }
-function go(n){ stage=n; renderSteps(); [stage1,stage2,stage3,stage4,finish][n](); window.scrollTo(0,0); }
+
+function go(n){
+  try{
+    stage = n;
+    renderSteps();
+    var fns = [stage1,stage2,stage3,stage4,finish];
+    fns[n]();
+    window.scrollTo(0,0);
+  }catch(e){ showError(e); }
+}
 
 /* ---------- STAGE 1: STORY + MEET ---------- */
 function stage1(){
-  let idx = -1; const seen = new Set();
-  const draw = ()=>{
+  var idx = -1; var seen = {};
+  function draw(){
     if(idx===-1){
-      $("stage").innerHTML = `
-        <p class="goal"><b>Story:</b> Read the mystery. ${kr("(이야기를 읽어 보세요.)")}</p>
-        <div class="intro">${INTRO.map(p=>`<p>${p}</p>`).join("")}${kr(`<p style="color:var(--sub);font-size:.9rem">${INTRO_KO}</p>`)}</div>
-        <div class="row"><button class="btn" id="start">Start the case →</button></div>`;
-      $("start").onclick = ()=>{ idx=0; seen.add(0); draw(); };
+      var paras = "";
+      for(var p=0;p<INTRO.length;p++){ paras += '<p>' + INTRO[p] + '</p>'; }
+      $("stage").innerHTML =
+        '<p class="goal"><b>Story:</b> Read the mystery. ' + kr("(이야기를 읽어 보세요.)") + '</p>' +
+        '<div class="intro">' + paras + krDiv(INTRO_KO,"kr-note") + '</div>' +
+        '<div class="row"><button class="btn" id="start" type="button">Start the case →</button></div>';
+      $("start").onclick = function(){ idx=0; seen[0]=true; draw(); };
       return;
     }
-    const e = EXPR[idx];
-    $("stage").innerHTML = `
-      <p class="goal"><b>Goal:</b> Meet the 6 expressions. Tap the card to flip it. ${kr("(카드를 눌러 뜻을 확인하세요. · 약 2분)")}</p>
-      <div class="flip" id="flip"><div class="flip-inner">
-        <div class="face front"><div class="big">${e.en}</div><div class="hint">👆 Tap to see the meaning</div></div>
-        <div class="face back">
-          <div class="def">= ${e.def}</div>
-          ${kr(`<div class="ko">${e.ko}</div>`)}
-          <div class="ex">${e.ex}</div>
-          ${kr(`<div class="exko">${e.exko}</div>`)}
-        </div>
-      </div></div>
-      <div class="dots">${EXPR.map((_,i)=>`<span class="dot ${i===idx?'on':seen.has(i)?'seen':''}"></span>`).join("")}</div>
-      <div class="row">
-        <button class="btn ghost" id="prev" ${idx===0?'disabled':''}>← Back</button>
-        <button class="btn" id="next">${idx===EXPR.length-1?'Start the game →':'Next →'}</button>
+    var e = EXPR[idx];
+    var dots = "";
+    for(var i=0;i<EXPR.length;i++){
+      dots += '<span class="dot ' + (i===idx?'on':(seen[i]?'seen':'')) + '"></span>';
+    }
+    $("stage").innerHTML =
+      '<p class="goal"><b>Goal:</b> Meet the 6 expressions. Tap the card to flip it. ' + kr("(카드를 눌러 뜻을 확인하세요. · 약 2분)") + '</p>' +
+      '<div class="flip" id="flip"><div class="flip-inner">' +
+        '<div class="face front"><div class="big">' + e.en + '</div><div class="hint">👆 Tap to see the meaning</div></div>' +
+        '<div class="face back">' +
+          '<div class="def">= ' + e.def + '</div>' +
+          krDiv(e.ko,"ko") +
+          '<div class="ex">' + e.ex + '</div>' +
+          krDiv(e.exko,"exko") +
+        '</div>' +
+      '</div></div>' +
+      '<div class="dots">' + dots + '</div>' +
+      '<div class="row">' +
+        '<button class="btn ghost" id="prev" type="button"' + (idx===0?' disabled':'') + '>← Back</button>' +
+        '<button class="btn" id="next" type="button">' + (idx===EXPR.length-1?'Start the game →':'Next →') + '</button>' +
+      '</div>';
+    $("flip").onclick = function(){ $("flip").classList.toggle("flipped"); };
+    $("prev").onclick = function(){ idx--; seen[idx]=true; draw(); };
+    $("next").onclick = function(){
+      if(idx===EXPR.length-1){ go(1); } else { idx++; seen[idx]=true; draw(); }
+    };
+  }
+  draw();
+}
+
+/* ---------- Generic quiz helper ---------- */
+function runQuiz(items, render, onFinish){
+  var i = 0;
+  function draw(){
+    var q = items[i];
+    $("stage").innerHTML = render(q,i);
+    var fb = $("fb"), next = $("nextq"), hb = $("hintbtn"), hbox = $("hintbox");
+    var hintShown = false;
+    hb.onclick = function(){
+      hbox.classList.remove("hidden");
+      if(!hintShown){ hintShown = true; hintsUsed++; }
+      hb.disabled = true;
+    };
+    var opts = document.querySelectorAll(".opt");
+    for(var k=0;k<opts.length;k++){
+      (function(btn){
+        btn.onclick = function(){
+          var correct = btn.getAttribute("data-ok")==="1";
+          var all = document.querySelectorAll(".opt");
+          for(var m=0;m<all.length;m++){
+            all[m].disabled = true;
+            if(all[m].getAttribute("data-ok")==="1") all[m].classList.add("right");
+          }
+          hb.disabled = true;
+          if(!correct){ btn.classList.add("wrong"); }
+          fb.className = "fb " + (correct?"ok":"no");
+          fb.innerHTML = (correct?"✅ Great! ":"❌ Not quite. ") + q.why[0] + " " + kr(q.why[1]);
+          next.classList.remove("hidden");
+          onFinish.record(q, correct);
+        };
+      })(opts[k]);
+    }
+    next.onclick = function(){ i++; if(i<items.length) draw(); else onFinish.done(); };
+  }
+  draw();
+}
+
+function hintUI(q){
+  return '<div class="row" style="margin-top:10px"><button class="btn hintbtn" id="hintbtn" type="button">💡 Hint</button></div>' +
+    '<div id="hintbox" class="hintbox hidden">💡 ' + q.hint[0] + ' ' + kr("<br>" + q.hint[1]) + '</div>';
+}
+
+/* ---------- STAGE 2: GAP ---------- */
+function stage2(){
+  scoreGap = 0;
+  runQuiz(GAP,
+    function(q,i){
+      var opts = shuffle(q.o).map(function(o){
+        return '<button class="opt" type="button" data-ok="' + (o===q.a?1:0) + '">' + o + '</button>';
+      }).join("");
+      return '<p class="goal"><b>Goal:</b> Choose the expression that fits the sentence. ' + kr("(빈칸에 알맞은 표현을 고르세요. · 약 3분)") + '</p>' +
+        '<div class="qnum">Question ' + (i+1) + ' / ' + GAP.length + '</div>' +
+        '<div class="sentence">' + q.s.replace("___",'<span class="blank">&nbsp;?&nbsp;</span>') + '</div>' +
+        krDiv(q.ko,"ko-note") +
+        '<div class="opts">' + opts + '</div>' +
+        hintUI(q) +
+        '<div id="fb" class="fb hidden"></div>' +
+        '<div class="row"><button id="nextq" class="btn hidden" type="button">' + (i===GAP.length-1?'Go to the mystery →':'Next →') + '</button></div>';
+    },
+    { record:function(q,ok){ if(ok) scoreGap++; else addMissed(q.a); }, done:function(){ go(2); } });
+}
+
+/* ---------- STAGE 3: CLUES ---------- */
+function stage3(){
+  scoreClue = 0;
+  runQuiz(CLUES,
+    function(q,i){
+      var opts = q.o.map(function(o,k){
+        return '<button class="opt" type="button" data-ok="' + (k===q.a?1:0) + '">' + o + '</button>';
+      }).join("");
+      return '<p class="goal"><b>Goal:</b> Help Mina find the missing trophy! Choose the <u>correct</u> sentence. ' + kr("(올바른 문장을 고르세요. · 약 3분)") + '</p>' +
+        '<div class="qnum">Clue ' + (i+1) + ' / ' + CLUES.length + '</div>' +
+        '<div class="story">🔎 ' + q.story + '</div>' +
+        '<div class="opts">' + opts + '</div>' +
+        hintUI(q) +
+        '<div id="fb" class="fb hidden"></div>' +
+        '<div class="row"><button id="nextq" class="btn hidden" type="button">' + (i===CLUES.length-1?'Last step →':'Next clue →') + '</button></div>';
+    },
+    { record:function(q,ok){ if(ok) scoreClue++; else addMissed(q.key); }, done:function(){ go(3); } });
+}
+
+/* ---------- STAGE 4: WRITE ---------- */
+function stage4(){
+  scoreWrite = 0;
+  var chips = EXPR.map(function(e){ return '<button class="chip" type="button" data-e="' + e.en + '">' + e.en + '</button>'; }).join("");
+  $("stage").innerHTML =
+    '<p class="goal"><b>Goal:</b> Write about your own class festival. Use <b>2 different expressions</b>. ' + kr("(나의 학교 축제에 대해 서로 다른 표현 2개를 사용해 써 보세요. · 약 2분)") + '</p>' +
+    '<div class="chips" id="chips">' + chips + '</div>' +
+    '<div class="starter" id="starter">👆 Pick an expression to see a sentence starter.</div>' +
+    '<textarea id="ta" placeholder="Write 2 sentences here. Example: I am in charge of the poster. I want to take part in the quiz game."></textarea>' +
+    '<div id="fb" class="fb hidden"></div>' +
+    '<div class="row">' +
+      '<button class="btn" id="check" type="button">Check my sentences</button>' +
+      '<button class="btn ghost hidden" id="finish" type="button">See my result →</button>' +
+    '</div>';
+  var chipEls = document.querySelectorAll(".chip");
+  for(var c=0;c<chipEls.length;c++){
+    (function(chip){
+      chip.onclick = function(){
+        var all = document.querySelectorAll(".chip");
+        for(var x=0;x<all.length;x++) all[x].classList.remove("sel");
+        chip.classList.add("sel");
+        $("starter").innerHTML = "💡 Starter: <b>" + STARTERS[chip.getAttribute("data-e")] + "</b>";
+      };
+    })(chipEls[c]);
+  }
+  $("check").onclick = function(){
+    var text = $("ta").value.trim();
+    var found = EXPR.map(function(e){ return e.en; }).filter(function(k){ return PATTERNS[k].test(text); });
+    var all = document.querySelectorAll(".chip");
+    for(var x=0;x<all.length;x++){
+      if(found.indexOf(all[x].getAttribute("data-e"))!==-1) all[x].classList.add("used");
+      else all[x].classList.remove("used");
+    }
+    var fb = $("fb");
+    scoreWrite = Math.min(found.length,2);
+    if(text.split(/\s+/).length<5){
+      fb.className="fb no"; fb.innerHTML="✍️ Write a little more. "+kr("(조금 더 길게 써 보세요.)");
+    } else if(found.length>=2){
+      fb.className="fb ok"; fb.innerHTML="🌟 Excellent! You used: "+found.map(function(f){return '<span class="tag">'+f+'</span>';}).join(" ")+". Check that each one has the right small word (preposition)!";
+    } else if(found.length===1){
+      fb.className="fb no"; fb.innerHTML="👍 Good, you used <span class='tag'>"+found[0]+"</span>. Now add one more expression. "+kr("(표현을 하나 더 써 보세요.)");
+    } else {
+      fb.className="fb no"; fb.innerHTML="🔍 I can't find any target expression yet. Check the spelling and the small word. "+kr("(예: in charge of, take part in)");
+    }
+    $("finish").classList.remove("hidden");
+  };
+  $("finish").onclick = function(){ go(4); };
+}
+
+/* ---------- FINISH ---------- */
+function finish(){
+  var total = scoreGap + scoreClue;
+  var reviewHtml;
+  if(missed.length===0){
+    reviewHtml = '<div class="fb ok">Perfect! You understood all six expressions. 🎉</div>';
+  } else {
+    var items = missed.map(function(k){
+      var e = null;
+      for(var i=0;i<EXPR.length;i++){ if(EXPR[i].en===k) e = EXPR[i]; }
+      return '<li><span class="tag">' + e.en + '</span> — ' + e.def + ' ' + kr("· " + e.ko) + '<br>' + e.ex + '</li>';
+    }).join("");
+    reviewHtml = '<div class="fb no"><b>Review these expressions ' + kr("(다시 확인해 보세요)") + ':</b><ul class="review">' + items + '</ul></div>';
+  }
+  $("stage").innerHTML =
+    '<h2 style="text-align:center;margin:0">🏆 Case Solved!</h2>' +
+    '<div class="score">' + total + ' / ' + (GAP.length+CLUES.length) + '</div>' +
+    '<p style="text-align:center;color:var(--sub);margin-top:0">Gap questions ' + scoreGap + '/' + GAP.length + ' · Mystery clues ' + scoreClue + '/' + CLUES.length + ' · Writing ' + scoreWrite + '/2 expressions · Hints used ' + hintsUsed + '</p>' +
+    '<div class="intro" style="margin-bottom:12px"><p>🔦 ' + ENDING + '</p>' + krDiv(ENDING_KO,"kr-note") + '</div>' +
+    reviewHtml +
+    '<div class="row" style="justify-content:center"><button class="btn" id="again" type="button">Play again 🔁</button></div>';
+  $("again").onclick = function(){ missed = []; hintsUsed = 0; startTime = Date.now(); go(0); };
+}
+
+/* ---------- START ---------- */
+function init(){
+  try{
+    setInterval(function(){
+      var t = Math.floor((Date.now()-startTime)/1000);
+      var s = t%60;
+      $("clock").textContent = Math.floor(t/60) + ":" + (s<10?"0":"") + s;
+    },1000);
+
+    $("krtoggle").onclick = function(){
+      var off = document.body.classList.toggle("nokr");
+      $("krtoggle").textContent = "한국어 도움: " + (off ? "OFF" : "ON");
+      $("krtoggle").classList.toggle("off", off);
+    };
+
+    go(0);
+  }catch(e){ showError(e); }
+}
+
+if(document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
